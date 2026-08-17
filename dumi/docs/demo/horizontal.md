@@ -24,7 +24,7 @@ function Virtual() {
       wrapStyle={{ display: 'flex' }}
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <div className="list-item">
               <div className="item-title">

@@ -36,7 +36,7 @@ function Virtual() {
       style={{ height: '500px' }}
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <div>
               <span className=".handle">{ index }</span>

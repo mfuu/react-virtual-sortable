@@ -3,7 +3,7 @@ import { isEqual } from './core';
 import type { ListItemProps } from './interface';
 
 function Item(props: ListItemProps) {
-  const { dataKey, horizontal, dragging, children, onSizeChange } = props;
+  const { itemKey, isHorizontal, dragging, children, onSizeChange } = props;
 
   const eleRef = React.useRef<HTMLElement>(null);
 
@@ -11,9 +11,9 @@ function Item(props: ListItemProps) {
     let observer: ResizeObserver | null;
     if (typeof ResizeObserver !== undefined) {
       observer = new ResizeObserver(() => {
-        const sizeKey = horizontal ? 'offsetWidth' : 'offsetHeight';
+        const sizeKey = isHorizontal ? 'offsetWidth' : 'offsetHeight';
         const size = eleRef.current![sizeKey];
-        onSizeChange(dataKey, size);
+        onSizeChange(itemKey, size);
       });
       eleRef.current && observer?.observe(eleRef.current);
     }
@@ -27,13 +27,13 @@ function Item(props: ListItemProps) {
 
   const itemStyle: React.CSSProperties = React.useMemo(() => {
     const style = children.props.style || {};
-    const isDragging = isEqual(dataKey, dragging);
+    const isDragging = isEqual(itemKey, dragging);
 
     return { ...style, display: isDragging ? 'none' : '' };
   }, [dragging]);
 
   return React.cloneElement(children, {
-    'data-key': dataKey,
+    'data-key': itemKey,
     role: 'item',
     ref: eleRef,
     style: itemStyle,

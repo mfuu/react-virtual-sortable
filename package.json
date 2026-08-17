@@ -1,10 +1,17 @@
 {
   "name": "react-virtual-sortable",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "description": "A virtual scrolling list component that can be sorted by dragging",
   "main": "dist/index.cjs.js",
   "module": "dist/index.esm.js",
   "types": "types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.cjs.js"
+    }
+  },
   "files": [
     "dist",
     "types"
@@ -52,6 +59,7 @@
     "@rollup/plugin-node-resolve": "^15.2.3",
     "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^11.1.6",
+    "@types/node": "^20",
     "@types/react": "^18.3.12",
     "cross-env": "^7.0.3",
     "dumi": "^2.4.14",

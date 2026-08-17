@@ -4,7 +4,7 @@ Get the size of the current item by unique key value
 
 ## `getOffset()`
 
-Get the current scroll height
+Get the current scroll offset
 
 ## `getClientSize()`
 

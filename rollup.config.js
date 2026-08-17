@@ -16,7 +16,6 @@ const banner = `
 
 export default [
   {
-    external: ['react'],
     input: 'src/index.tsx',
     output: [
       {
@@ -31,6 +30,7 @@ export default [
         banner: banner.replace(/\n/, ''),
       },
     ],
+    external: ['react', 'sortable-dnd'],
     plugins: [resolve(), typescript(), commonJs(), babel({ extensions, babelHelpers: 'bundled' })],
   },
   {

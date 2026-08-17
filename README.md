@@ -36,7 +36,7 @@ function Virtual() {
       style={{ height: '500px' }}
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <div>
               <span className=".handle">{ index }</span>
@@ -64,26 +64,27 @@ function Virtual() {
 | `onRangeChange` | `Function` | Range of visible items has changed      |
 
 **Required props**
-| **Prop**     | **Type** | **Default** | **Description**                                                       |
-| ------------ | -------- | ----------- | --------------------------------------------------------------------- |
-| `dataKey`    | `String` | -           | The unique identifier of each piece of data, in the form of `'a.b.c'` |
-| `dataSource` | `Array`  | `[]`        | The data that needs to be rendered                                    |
+
+| **Prop**     | **Type**              | **Default** | **Description**                             |
+| ------------ | --------------------- | ----------- | ------------------------------------------- |
+| `dataKey`    | `String` / `Function` | -           | The unique identifier of each piece of data |
+| `dataSource` | `Array`               | `[]`        | The data that needs to be rendered          |
 
 **Common used**
 
-| **Prop**       | **Type**                  | **Default** | **Description**                                                                                                  |
-| -------------- | ------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `header`       | `JSX.Element`             | -           | Top of list                                                                                                      |
-| `footer`       | `JSX.Element`             | -           | Bottom of list                                                                                                   |
-| `size`         | `Number`                  | -           | Estimated height of each row. it will be automatically calculated                                                |
-| `keeps`        | `Number`                  | `30`        | The number of lines rendered by the virtual scroll                                                               |
-| `handle`       | `String`                  | -           | Drag handle selector within list items                                                                           |
-| `group`        | `Object/String`           | -           | string: 'name' or object: `{ name: 'group', put: true/false, pull: true/false/'clone', revertDrag: true/false }` |
-| `scroller`     | `Document \| HTMLElement` | -           | Virtual list scrolling element                                                                                   |
-| `direction`    | `vertical \| horizontal`  | `vertical`  | Scroll direction                                                                                                 |
-| `debounceTime` | `Number`                  | `0`         | debounce time on scroll                                                                                          |
-| `throttleTime` | `Number`                  | `0`         | debounce time on scroll                                                                                          |
-| `tableMode`    | `Boolean`                 | `false`     | display with table and tbody                                                                                     |
+| **Prop**       | **Type**                  | **Default** | **Description**                                                   |
+| -------------- | ------------------------- | ----------- | ----------------------------------------------------------------- |
+| `header`       | `JSX.Element`             | -           | Top of list                                                       |
+| `footer`       | `JSX.Element`             | -           | Bottom of list                                                    |
+| `size`         | `Number`                  | -           | Estimated height of each row. it will be automatically calculated |
+| `keeps`        | `Number`                  | `30`        | The number of lines rendered by the virtual scroll                |
+| `handle`       | `String`                  | -           | Drag handle selector within list items                            |
+| `group`        | `Object/String`           | -           | Drag between groups with the same group name                      |
+| `scroller`     | `Document \| HTMLElement` | -           | Virtual list scrolling element                                    |
+| `direction`    | `vertical \| horizontal`  | `vertical`  | Scroll direction                                                  |
+| `debounceTime` | `Number`                  | `0`         | debounce time on scroll                                           |
+| `throttleTime` | `Number`                  | `0`         | debounce time on scroll                                           |
+| `tableMode`    | `Boolean`                 | `false`     | display with table and tbody                                      |
 
 **Uncommonly used**
 
@@ -139,7 +140,7 @@ return (
 | **Method**                    | **Description**                                            |
 | ----------------------------- | ---------------------------------------------------------- |
 | `getSize(key)`                | get the height of the specified item by key value          |
-| `getOffset()`                 | get the current scroll top/left                            |
+| `getOffset()`                 | get the current scroll offset                              |
 | `getClientSize()`             | Get wrapper element client viewport size (width or height) |
 | `getScrollSize()`             | Get all scroll size (scrollHeight or scrollWidth)          |
 | `scrollToTop()`               | scroll to the top of the list                              |

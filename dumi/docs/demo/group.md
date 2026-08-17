@@ -23,7 +23,7 @@ function Virtual() {
       className="virtual-list flex-1"
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <div className="list-item">
               <div className="item-title">

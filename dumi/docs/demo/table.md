@@ -6,7 +6,7 @@ import '../global.less';
 
 const Header = () => {
   return (
-    <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+    <thead style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: 'grey' }}>
       <tr>
         <th style={{ width: '15%' }}>index</th>
         <th style={{ width: '25%' }}>name</th>
@@ -36,7 +36,7 @@ function Virtual() {
       className="virtual-table"
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <tr>
               <td>

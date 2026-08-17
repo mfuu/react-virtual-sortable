@@ -2,7 +2,7 @@ import * as React from 'react';
 import type { Group, ScrollSpeed, SortableEvent } from 'sortable-dnd';
 import type { Range, ScrollEvent } from './core';
 
-export type KeyValueType = string | number;
+export type KeyValueType = any;
 
 export type EventType = 'onTop' | 'onBottom' | 'onScroll' | 'onDrag' | 'onDrop' | 'onRangeChange';
 
@@ -27,7 +27,7 @@ export interface DropEvent<T> {
 }
 
 export interface VirtualListProps<T> {
-  dataKey: string;
+  dataKey: string | ((item: T) => KeyValueType);
   dataSource: T[];
   children: React.ReactElement | RenderFunc<T>;
   tableMode?: boolean;
@@ -92,9 +92,9 @@ export interface VirtualListHandle {
 }
 
 export interface ListItemProps {
-  dataKey: KeyValueType;
+  itemKey: KeyValueType;
   dragging: KeyValueType;
-  horizontal: boolean;
+  isHorizontal: boolean;
   children: React.ReactElement;
   onSizeChange: (key: KeyValueType, size: number) => void;
 }

@@ -22,7 +22,7 @@ function Virtual() {
       chosenClass="chosen"
     >
       {
-        (item, index, dataKey) => {
+        (item, index, key) => {
           return (
             <div className="list-item">
               <div className="item-title">

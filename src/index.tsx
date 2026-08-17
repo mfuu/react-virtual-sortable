@@ -1,23 +1,24 @@
 import * as React from 'react';
+import Sortable from 'sortable-dnd';
 import {
+  CoreService,
   debounce,
   getDataKey,
   isEqual,
-  VirtualSortable,
   type DragEvent,
   type DropEvent,
-  type Options,
   type Range,
   type ScrollEvent,
 } from './core';
-import useChildren from './hooks/useChildren';
 import useCombine from './hooks/useCombine';
+import useEvent from './hooks/useEvent';
 import type { EventType, KeyValueType, VirtualListHandle, VirtualListProps } from './interface';
-
-let draggingItem;
+import Item from './Item';
 
 function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<VirtualListHandle>) {
   const {
+    children,
+
     dataKey = '',
     dataSource = [],
     tableMode = false,
@@ -69,46 +70,48 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
   const rootElRef = React.useRef<HTMLElement>();
   const wrapElRef = React.useRef<HTMLElement>();
 
+  const isHorizontal = React.useMemo(() => direction !== 'vertical', [direction]);
+
   /**
    * git item size by data-key
    */
   const getSize = (key: KeyValueType) => {
-    return VS.current!.call('getSize', key);
+    return core.current!.virtual.getSize(key);
   };
 
   /**
    * Get the current scroll height
    */
   const getOffset = () => {
-    return VS.current!.call('getOffset');
+    return core.current!.virtual.getOffset();
   };
 
   /**
    * Get client viewport size
    */
   const getClientSize = () => {
-    return VS.current!.call('getClientSize');
+    return core.current!.virtual.getClientSize();
   };
 
   /**
    * Get all scroll size
    */
   const getScrollSize = () => {
-    return VS.current!.call('getScrollSize');
+    return core.current!.virtual.getScrollSize();
   };
 
   /**
    * Scroll to the specified offset
    */
   const scrollToOffset = (offset: number) => {
-    VS.current!.call('scrollToOffset', offset);
+    core.current!.virtual.scrollToOffset(offset);
   };
 
   /**
    * Scroll to the specified index position
    */
   const scrollToIndex = (index: number, align?: 'top' | 'bottom' | 'auto') => {
-    VS.current!.call('scrollToIndex', index, align);
+    core.current!.virtual.scrollToIndex(index, align);
   };
 
   /**
@@ -117,7 +120,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
   const scrollToKey = (key: KeyValueType, align?: 'top' | 'bottom' | 'auto') => {
     const index = uniqueKeys.current.indexOf(key);
     if (index > -1) {
-      VS.current!.call('scrollToIndex', index, align);
+      core.current!.virtual.scrollToIndex(index, align);
     }
   };
 
@@ -132,7 +135,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
    * Scroll to bottom of list
    */
   const scrollToBottom = () => {
-    VS.current!.call('scrollToBottom');
+    core.current!.virtual.scrollToBottom();
   };
 
   React.useImperativeHandle(ref, () => ({
@@ -148,14 +151,11 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
   }));
 
   // ========================================== data source ==========================================
-  const list = React.useRef<T[]>([]);
   const uniqueKeys = React.useRef<KeyValueType[]>([]);
   const lastListLength = React.useRef<number>(0);
   const listLengthWhenTopLoading = React.useRef<number>(0);
 
   React.useEffect(() => {
-    list.current = dataSource;
-
     updateUniqueKeys();
     detectRangeChange(lastListLength.current, dataSource.length);
 
@@ -163,7 +163,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
     if (listLengthWhenTopLoading.current && props.keepOffset) {
       const index = dataSource.length - listLengthWhenTopLoading.current;
       if (index > 0) {
-        VS.current?.call('scrollToIndex', index);
+        core.current?.virtual.scrollToIndex(index);
       }
       listLengthWhenTopLoading.current = 0;
     }
@@ -175,13 +175,28 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
     initVirtualSortable();
 
     return () => {
-      VS.current!.destroy();
+      core.current!.destroy();
     };
   }, []);
 
+  const getItemKey = useEvent((item: T) => {
+    if (typeof dataKey === 'function') {
+      return dataKey(item);
+    }
+
+    return getDataKey(item, dataKey);
+  });
+
   const updateUniqueKeys = () => {
-    uniqueKeys.current = list.current.map((item) => getDataKey(item, dataKey));
-    VS.current?.option('uniqueKeys', uniqueKeys.current);
+    const len = dataSource.length;
+    const keys = new Array(len);
+
+    for (let i = 0; i < len; i++) {
+      keys[i] = getItemKey(dataSource[i]);
+    }
+
+    uniqueKeys.current = keys;
+    core.current?.option('uniqueKeys', uniqueKeys.current);
   };
 
   const detectRangeChange = (oldListLength: number, newListLength: number) => {
@@ -194,24 +209,23 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
       oldListLength > keeps &&
       newListLength > oldListLength &&
       newRange.end === oldListLength - 1 &&
-      VS.current?.call('isReachedBottom')
+      core.current?.virtual.isReachedBottom()
     ) {
       newRange.start++;
     }
 
-    VS.current?.call('updateRange', newRange);
+    core.current?.virtual.updateRange(newRange);
   };
 
-  const dispatchEvent = (
-    name: keyof VirtualListProps<T> & EventType,
-    ...args: Parameters<NonNullable<VirtualListProps<T>[keyof VirtualListProps<T> & EventType]>>
-  ) => {
-    const handler = props[name];
-    handler && handler.apply(null, args);
-  };
+  const dispatchEvent = useEvent(
+    <K extends EventType>(name: K, ...args: Parameters<NonNullable<VirtualListProps<T>[K]>>) => {
+      const handler = props[name];
+      handler && (handler as any)(...args);
+    }
+  );
 
   // ========================================== virtual sortable ==========================================
-  const VS = React.useRef<VirtualSortable<KeyValueType>>();
+  const core = React.useRef<CoreService<KeyValueType>>();
 
   const combinedAttrs = {
     // virtual attrs
@@ -244,7 +258,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
   };
 
   const initVirtualSortable = () => {
-    VS.current = new VirtualSortable<KeyValueType>(rootElRef.current as HTMLElement, {
+    core.current = new CoreService<KeyValueType>(rootElRef.current as HTMLElement, {
       ...combinedAttrs,
       wrapper: wrapElRef.current!,
       scroller: scroller || rootElRef.current!,
@@ -257,18 +271,12 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
     });
   };
 
-  useCombine(combinedAttrs, () => {
-    if (!VS.current) return;
-
-    Object.keys(combinedAttrs).forEach((key) => {
-      if (props[key] !== void 0) {
-        VS.current!.option(key as keyof Options<KeyValueType>, props[key]);
-      }
-    });
+  useCombine(combinedAttrs, (key, val) => {
+    core.current?.option(key, val);
   });
 
   const handleToTop = debounce(() => {
-    listLengthWhenTopLoading.current = list.current.length;
+    listLengthWhenTopLoading.current = dataSource.length;
     dispatchEvent('onTop');
   }, 50);
 
@@ -276,7 +284,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
     dispatchEvent('onBottom');
   }, 50);
 
-  const onScroll = (event: ScrollEvent) => {
+  const onScroll = useEvent((event: ScrollEvent) => {
     dispatchEvent('onScroll', event);
 
     listLengthWhenTopLoading.current = 0;
@@ -285,49 +293,44 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
     } else if (event.bottom) {
       handleToBottom();
     }
-  };
+  });
 
-  const onUpdate = (range: Range, changed: boolean) => {
+  const onUpdate = useEvent((range: Range, changed: boolean) => {
     setRange(range);
 
     changed && dispatchEvent('onRangeChange', range);
-  };
+  });
 
-  const onSizeChange = (key: KeyValueType, size: number) => {
+  const onSizeChange = useEvent((key: KeyValueType, size: number) => {
     // ignore changes for dragging element
-    if (isEqual(key, dragging.current) || !VS.current) {
+    if (isEqual(key, dragging) || !core.current) {
       return;
     }
 
-    const sizes = VS.current.virtual.sizes.size;
-    VS.current.call('updateItemSize', key, size);
+    const sizes = core.current.virtual.sizes.size;
+    core.current?.virtual.updateItemSize(key, size);
 
-    if (sizes === keeps - 1 && list.current.length > keeps) {
-      VS.current.call('updateRange', range);
+    if (sizes === keeps - 1 && dataSource.length > keeps) {
+      core.current?.virtual.updateRange(range);
     }
-  };
+  });
 
-  const onDrag = (event: DragEvent<KeyValueType>) => {
+  const onDrag = useEvent((event: DragEvent<KeyValueType>) => {
     const { key, index } = event;
-    const item = list.current[index];
+    const item = dataSource[index];
 
     dragging.current = key;
-    draggingItem = item;
-
-    if (!sortable) {
-      VS.current?.call('enableScroll', false);
-      VS.current?.option('autoScroll', false);
-    }
+    Sortable.store.draggingItem = item;
 
     dispatchEvent('onDrag', { ...event, item });
-  };
+  });
 
-  const onDrop = (event: DropEvent<KeyValueType>) => {
-    const item = draggingItem;
+  const onDrop = useEvent((event: DropEvent<KeyValueType>) => {
+    const item = Sortable.store.draggingItem;
     const { oldIndex, newIndex } = event;
 
-    const oldList = [...list.current];
-    const newList = [...list.current];
+    const oldList = [...dataSource];
+    const newList = [...dataSource];
 
     if (oldIndex === -1) {
       newList.splice(newIndex, 0, item);
@@ -338,21 +341,27 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
       newList.splice(newIndex, 0, item);
     }
 
-    VS.current!.call('enableScroll', true);
-    VS.current!.option('autoScroll', props.autoScroll);
-
     dragging.current = '';
 
     dispatchEvent('onDrop', { ...event, item, list: newList, oldList });
-  };
+  });
 
   // ========================================== layout ==========================================
+  const { rootElTag, wrapElTag } = React.useMemo(() => {
+    const rootElTag = tableMode ? 'table' : rootTag;
+    const wrapElTag = tableMode ? 'tbody' : wrapTag;
+
+    return {
+      rootElTag,
+      wrapElTag,
+    };
+  }, [rootTag, wrapTag, tableMode]);
+
   const { rootElStyle, wrapElStyle } = React.useMemo(() => {
     const { front, behind } = range;
-    const isHorizontal = direction === 'horizontal';
 
-    const overflow = isHorizontal ? 'auto hidden' : 'hidden auto';
     const padding = isHorizontal ? `0px ${behind}px 0px ${front}px` : `${front}px 0px ${behind}px`;
+    const overflow = isHorizontal ? 'auto hidden' : 'hidden auto';
 
     const rootElStyle: React.CSSProperties = {
       ...style,
@@ -367,38 +376,49 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
       rootElStyle,
       wrapElStyle,
     };
-  }, [range, style, wrapStyle, scroller, tableMode, direction]);
+  }, [range, style, wrapStyle, scroller, tableMode, isHorizontal]);
 
-  const { rootElTag, wrapElTag } = React.useMemo(() => {
-    const rootElTag = tableMode ? 'table' : wrapTag;
-    const wrapElTag = tableMode ? 'tbody' : wrapTag;
+  const renderSpacer = (offset: number, key: string) => {
+    if (tableMode) {
+      const offsetKey = direction === 'vertical' ? 'height' : 'width';
+      const style = { padding: 0, border: 0, [offsetKey]: `${offset}px` };
+      return (
+        <tr key={key}>
+          <td style={style}></td>
+        </tr>
+      );
+    }
 
-    return {
-      rootElTag,
-      wrapElTag,
-    };
-  }, [rootTag, wrapTag, tableMode]);
-
-  const listChildren = useChildren({
-    list: dataSource,
-    start: range.start,
-    end: range.end,
-    dataKey,
-    children: props.children,
-    dragging: dragging.current,
-    horizontal: direction === 'horizontal',
-    onSizeChange,
-  });
-
-  const TableSpacer = (offset: number, key: string) => {
-    const offsetKey = direction === 'vertical' ? 'height' : 'width';
-    const style = { padding: 0, border: 0, [offsetKey]: `${offset}px` };
-    return (
-      <tr key={key}>
-        <td style={style}></td>
-      </tr>
-    );
+    return null;
   };
+
+  const renderItems = React.useMemo(() => {
+    const renders: any[] = [];
+
+    renders.push(renderSpacer(range.front, 'front'));
+
+    for (let i = range.start; i <= range.end; i++) {
+      const item = dataSource[i];
+      if (!item) continue;
+
+      const itemKey = getItemKey(item);
+
+      renders.push(
+        <Item
+          key={itemKey}
+          itemKey={itemKey}
+          dragging={dragging.current}
+          isHorizontal={isHorizontal}
+          onSizeChange={onSizeChange}>
+          {typeof children === 'function' ? children(item, i, itemKey) : children}
+        </Item>
+      );
+    }
+
+    renders.push(renderSpacer(range.behind, 'behind'));
+
+    return renders;
+  }, [dataSource, range, direction, children, getItemKey, onSizeChange]);
 
   return React.createElement(
     rootElTag,
@@ -415,9 +435,7 @@ function VirtualList<T>(props: VirtualListProps<T>, ref: React.ForwardedRef<Virt
         style: wrapElStyle,
         className: wrapClass,
       },
-      tableMode && TableSpacer(range.front, 'front'),
-      ...listChildren,
-      tableMode && TableSpacer(range.behind, 'behind')
+      ...renderItems
     ),
     props.footer
   );
