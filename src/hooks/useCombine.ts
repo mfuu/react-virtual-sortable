@@ -10,7 +10,7 @@ function useCombine<T extends Record<string, any>>(
     Object.keys(states).forEach((key) => {
       const k = key as keyof T;
       const val = states[k];
-      if (val !== void 0 && val !== previous.current[k]) {
+      if (!Object.is(val, previous.current[k])) {
         onChange(k, val);
         previous.current[k] = val;
       }

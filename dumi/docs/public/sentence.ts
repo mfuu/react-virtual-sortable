@@ -1,6 +1,6 @@
 import Mock from 'mockjs';
 
-export function getPageData(count, currentLength) {
+export function getPageData(count: number, currentLength: number) {
   const DataItems = [];
   for (let i = 0; i < count; i++) {
     const index = currentLength + i;
@@ -14,7 +14,7 @@ export function getPageData(count, currentLength) {
   return DataItems;
 }
 
-function getSentences(min = 1, max = 6) {
+export function getSentences(min = 1, max = 6) {
   const sentences = sentenceArray[Mock.Random.pick([0, 1, 2])];
   const results = [];
 
@@ -25,7 +25,7 @@ function getSentences(min = 1, max = 6) {
   return results.join('. ') + '.';
 }
 
-function getUniqueId(prefix) {
+function getUniqueId(prefix: string | number) {
   return `${prefix}$${Math.random().toString(16).substr(9)}`;
 }
 

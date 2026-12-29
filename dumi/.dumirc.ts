@@ -2,7 +2,7 @@ import { defineConfig } from 'dumi';
 import path from 'path';
 
 export default defineConfig({
-  chainWebpack(memo) {
+  chainWebpack(memo: any) {
     memo.resolve.alias.set('@', path.join(__dirname, '../src/'));
     memo.plugins.delete('copy');
   },
@@ -16,7 +16,7 @@ export default defineConfig({
     nav: [
       {
         title: 'Guide',
-        link: '/guide/install',
+        link: '/guide/start',
       },
       {
         title: 'Demo',
@@ -28,9 +28,9 @@ export default defineConfig({
       '/guide': [
         {
           children: [
-            { title: 'Start', link: '/guide/install' },
+            { title: 'Start', link: '/guide/start' },
             { title: 'Props', link: '/guide/props' },
-            { title: 'Callback', link: '/guide/callback' },
+            { title: 'Events', link: '/guide/events' },
             { title: 'Methods', link: '/guide/methods' },
           ],
         },
@@ -44,7 +44,8 @@ export default defineConfig({
             { title: 'Infinity', link: '/demo/infinity' },
             { title: 'ScrollTo', link: '/demo/scrollto' },
             { title: 'Scroller', link: '/demo/scroller' },
-            { title: 'Table Mode', link: '/demo/table' },
+            { title: 'Table', link: '/demo/table' },
+            { title: 'Chatroom', link: '/demo/chatroom' },
           ],
         },
       ],

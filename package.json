@@ -1,6 +1,6 @@
 {
   "name": "react-virtual-sortable",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A virtual scrolling list component that can be sorted by dragging",
   "main": "dist/index.cjs.js",
   "module": "dist/index.esm.js",
@@ -46,7 +46,7 @@
   },
   "homepage": "https://github.com/mfuu/react-virtual-sortable#readme",
   "dependencies": {
-    "sortable-dnd": "^0.7.2"
+    "sortable-dnd": "^0.7.5"
   },
   "devDependencies": {
     "@babel/core": "^7.16.7",

@@ -1,10 +1,18 @@
 import * as React from 'react';
-import type { Group, ScrollSpeed, SortableEvent } from 'sortable-dnd';
-import type { Range, ScrollEvent } from './core';
+import type { EventType, Group, ScrollSpeed, SortableEvent } from 'sortable-dnd';
+import type { KeyPath, Range, ScrollEvent } from './core';
 
 export type KeyValueType = any;
 
-export type EventType = 'onTop' | 'onBottom' | 'onScroll' | 'onDrag' | 'onDrop' | 'onRangeChange';
+export type DataKey<T> = KeyPath<T> | ((item: T) => KeyValueType);
+
+export type CallbackEvent =
+  | 'onTop'
+  | 'onBottom'
+  | 'onScroll'
+  | 'onDrag'
+  | 'onDrop'
+  | 'onRangeChange';
 
 export type RenderFunc<T> = (item: T, index: number, key: KeyValueType) => React.ReactElement;
 
@@ -27,26 +35,27 @@ export interface DropEvent<T> {
 }
 
 export interface VirtualListProps<T> {
-  dataKey: string | ((item: T) => KeyValueType);
-  dataSource: T[];
   children: React.ReactElement | RenderFunc<T>;
-  tableMode?: boolean;
+
+  dataKey: DataKey<T>;
+  dataSource: T[];
 
   size?: number;
   keeps?: number;
   buffer?: number;
   group?: Group | string;
-  handle?: string;
+  handle?: string | ((event: EventType) => boolean);
   lockAxis?: 'x' | 'y';
   scroller?: HTMLElement | Document;
   direction?: 'vertical' | 'horizontal';
+  tableMode?: boolean;
+  draggable?: string;
   debounceTime?: number;
   throttleTime?: number;
 
   delay?: number;
   disabled?: boolean;
   sortable?: boolean;
-  draggable?: string;
   animation?: number;
   keepOffset?: boolean;
   autoScroll?: boolean;
@@ -80,20 +89,29 @@ export interface VirtualListProps<T> {
 }
 
 export interface VirtualListHandle {
+  /** Get the size of the current item by unique key value. */
   getSize: (key: KeyValueType) => number;
+  /** Get the current scroll offset. */
   getOffset: () => number;
+  /** Get the scrollable element client viewport size (`offsetWidth` or `offsetHeight`). */
   getClientSize: () => number;
+  /** Get all scroll size (`scrollHeight` or `scrollWidth`). */
   getScrollSize: () => number;
+  /** Scroll to the top of the list. */
   scrollToTop: () => void;
-  scrollToKey: (key: KeyValueType) => void;
-  scrollToIndex: (index: number) => void;
-  scrollToOffset: (offset: number) => void;
+  /** Scroll to the bottom of the list. */
   scrollToBottom: () => void;
+  /** Scroll to the specified `dataKey` position. */
+  scrollToKey: (key: KeyValueType, align?: 'top' | 'bottom' | 'auto') => void;
+  /** Scroll to the specified `index` position. */
+  scrollToIndex: (index: number, align?: 'top' | 'bottom' | 'auto') => void;
+  /** Scroll to the specified offset. */
+  scrollToOffset: (offset: number) => void;
 }
 
 export interface ListItemProps {
+  style?: React.CSSProperties;
   itemKey: KeyValueType;
-  dragging: KeyValueType;
   isHorizontal: boolean;
   children: React.ReactElement;
   onSizeChange: (key: KeyValueType, size: number) => void;
